@@ -56,15 +56,22 @@ ros2 launch smart_factory_bringup multi_robot_gazebo_bringup.launch.py
 In terminal2: 
 ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_sim_time:=true use_slam:=true
 
+In terminal3:
+ros2 run nav2_map_server map_saver_cli   -f src/smart_factory_bringup/map/factory_merged
+
 ## Simulation (AMCL Mode for localization on a saved map)
-ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_sim_time:=true use_slam:=false map:=<map_location_on_system>
+"ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_sim_time:=true use_slam:=false" map:=<map_location_on_system>
+
+Can also not input the map:= as its defaulted to a location in the system
 
 ## Real robot
 On turtlebot terminal:
-ros2 launch multi_robot_bringup namespaced_robot.launch.py namespace:=<robot_name>
+"ros2 launch multi_robot_bringup namespaced_robot.launch.py namespace:=<robot_name>"
+
+replace robot_name with tb1, tb2, etc per Turtlebot terminal (each Turtlebot Terminal represents a different robot)
 
 Then in computer terminal:
-ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_slam:=true use_sim_time:=false
+ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_slam:=true use_sim_time:=false ()
 
 Afterwards save the map generated, then run:
 ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_slam:=false use_sim_time:=false map:=<map_location_on_system>
@@ -115,7 +122,7 @@ There are values that can be tuned to change how the robot's motion planning and
 
 - Potentially need to implement a traffic controller, as the multi robot system relies on the robot's slowing down and stopping. Then one of the robots should move before the next robot does. 
 
-- The robots can get stuck at certain places on the map during navigation that recovery doesn't fix
+- The robots can get stuck at certain places on the map during navigation. Let the behaviour server recovery fix this. If not, send another Nav2 goal.
 
 - Tuned to low safe speed for the real robots to prevent slipping and ensure the movement is smooth.
 
@@ -127,7 +134,7 @@ If the Robot isn't moving in the simulation:
 (use_sim_time:=true) for simulation 
 (use_sim_time:=false) for real robot system
 
-- Go to general_settings.yaml and ensure all the turtlebots you are interacting with are placed correcting in gazebo with a unique name space (tb1, tb2, etc)
+- Go to general_settings.yaml and ensure all the turtlebots you are interacting with are placed correctly in gazebo with a unique name space (tb1, tb2, etc)
 
 Poor Localization:
 - Use the RViz "2D Pose Estimate" to set a better intiial pose
