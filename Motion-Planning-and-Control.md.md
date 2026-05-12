@@ -44,7 +44,11 @@ Typically, Nav2 requires an ability to sense the local area to be able to comple
 
 Therefore at the very least to run Nav2 successfully, use SLAM Mode detailed below. However for more accurate localization, use AMCL.
 ## Simulation (SLAM Mode to map and explore)
+
 cd RS2/RS2_smart_factory/
+
+colcon build
+source install/setup.bash
 
 In terminal1:
 ros2 launch smart_factory_bringup multi_robot_gazebo_bringup.launch.py
@@ -105,5 +109,27 @@ There are values that can be tuned to change how the robot's motion planning and
 | SLAM Map Updates | `map_update_interval` | `0.5 s` | Controls how frequently the SLAM map is updated during mapping mode. |
 | Recovery Behaviours | `spin`, `back_up`, `wait` | enabled | Defines basic behaviours Nav2 can use when the robot gets stuck. |
 | Obstacle Layer | obstacle_max_range, raytrace_max_range, obstacle_min_range, raytrace_min_range | 3.5, 3.5, 0.12, 0.12 | Provides the area in which objects seen in the costmap obstacle layer appear and disappear |
+
+# Limitation and Assumptions
+- To ensure multiple robots can load successfully within the simulated and real environment, the TurtleBot positions are hard-coded. Additionally, each turtlebot must be specified with their position in the map relative to one another. Changed in "general_settings.yaml"
+
+- Potentially need to implement a traffic controller, as the multi robot system relies on the robot's slowing down and stopping. Then one of the robots should move before the next robot does. 
+
+- The robots can get stuck at certain places on the map during navigation that recovery doesn't fix
+
+- Tuned to low safe speed for the real robots to prevent slipping and ensure the movement is smooth.
+
+- The saved map should be accurate with good initial poses. Otherwise the pose is offset and leads to incorrect movement.
+
+# Troubleshooting
+If the Robot isn't moving in the simulation:
+- Check you are running the correct environment command 
+(use_sim_time:=true) for simulation 
+(use_sim_time:=false) for real robot system
+
+- Go to general_settings.yaml and ensure all the turtlebots you are interacting with are placed correcting in gazebo with a unique name space (tb1, tb2, etc)
+
+Poor Localization:
+- Use the RViz "2D Pose Estimate" to set a better intiial pose
 
 
