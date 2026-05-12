@@ -40,6 +40,11 @@ source install/setup.bash
 ros2 launch smart_factory_bringup multi_robot_gazebo_bringup.launch.py use_sim_time:=true
 ```
 
+Optionally, to avoid using nav2, launch teleop:
+'''bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r __ns:=/tb{n}
+'''
+
 For real robots, launch each robot with `namespaced_robot.launch.py`. The full real-robot setup is on [Home](Home), but the important rule is that the namespace and starting pose must match `general_settings.yaml`.
 
 Example:
