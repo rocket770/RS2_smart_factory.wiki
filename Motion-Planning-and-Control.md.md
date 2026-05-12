@@ -76,7 +76,7 @@ ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_slam:=f
 
 # Expected Outcome
 - The Nav2 Lifecycle nodes will activate for each robot
-- /<robot>/navigate_to_pose action servers become available
+- /robot/navigate_to_pose action servers become available
 - Global and local costmaps are published
 - Robots are localized on the shared /map
 - You can send goals via RViz or MTSP GUI
