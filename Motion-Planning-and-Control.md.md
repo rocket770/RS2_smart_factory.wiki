@@ -30,7 +30,7 @@ Each robot runs its own **namespaced Nav2 instance** (e.g. /tb1/navigate_to_pose
 - Recovery behaviours when stuck
 
 # Before Launching
-Robots must be publishing namespaced topics: /tb1/scan`, `/tb1/odom`, and TF.
+Robots must be publishing namespaced topics: `/tb1/scan`, `/tb1/odom`, and TF.
 - <robot> is replaced by the turtlebot number, therefore use tb1, tb2, and so on for each robot to obtain the appropriate namespaced robot.
 
 ## For **simulation**
@@ -48,13 +48,13 @@ Therefore at the very least to run Nav2 successfully, use SLAM Mode detailed bel
 ## Simulation
 **SLAM Mode** (Mapping & Exploration)
 - Terminal 1 & 2:
-'cd RS2/RS2_smart_factory/'
+`cd RS2/RS2_smart_factory/`
 
 - Terminal 1:
-'colcon build'
+`colcon build`
 
 - Terminal 1 & 2:
-'source install/setup.bash'
+`source install/setup.bash`
 
 - Terminal 1:
 `ros2 launch smart_factory_bringup multi_robot_gazebo_bringup.launch.py`
