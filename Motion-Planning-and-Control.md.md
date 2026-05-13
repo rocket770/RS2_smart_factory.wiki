@@ -67,6 +67,7 @@ In Terminal3:
 
 ## Simulation 
 **AMCL Mode**  (Localization on a saved map)
+- `ros2 launch smart_factory_bringup multi_robot_gazebo_bringup.launch.py`
 - `ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_sim_time:=true use_slam:=false` map:=<map_location_on_system>
 
 Can also not input the map:= as its defaulted to a location to /map/factory_merged in the system
