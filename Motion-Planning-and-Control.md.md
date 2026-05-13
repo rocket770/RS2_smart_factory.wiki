@@ -155,11 +155,14 @@ There are values that can be tuned to change how the robot's motion planning and
 
 **Poor Localization:**
 - Use the RViz `2D Pose Estimate` tool to set a better initial pose.
+- Otherwise requires utilising SLAM to obtain a better map.
+- Or restarting the AMCL simulation if the estimate was off.
 
 **Nav2 fails to start:**
 - Check the lifecycle manager logs.
-- Ensure gazebo / real robots are running first before starting localization or navigation.
+- Ensure gazebo / real robots are running first before starting localization or navigation. TF data will not load. 
+- `ros2 launch smart_factory_bringup multi_robot_gazebo_bringup.launch.py`
 
 **Frequent Recoveries / getting stuck**
-- Adjust the inflation radius and obstacle layer settings.
+- Reduce the inflation radius so TurtleBot will actively move more and adjust .
 - Improve map quality or add more clearance
