@@ -1,86 +1,95 @@
 # Motion Planning and Control
 ## Purpose
-The motion planning and control subsystem is responsible for moving the TurtleBot3 Waffle Pi from its current pose to a requested goal pose in both simulated and real-world environments. This subsystem uses the ROS 2 Navigation2 Stack (Nav2), to perform global path planning, local obstacle avoidance, velocity command generation and recovery behaviours.
+The motion planning and control subsystem is responsible for safely moving each TurtleBot3 Waffle Pi from its current pose to a requested goal pose in both simulated and real-world environments. This subsystem uses the **ROS 2 Navigation2 (Nav2) stack**, to perform global path planning, local obstacle avoidance, velocity command generation and recovery behaviours.
 
-Each robot runs its own namespaced Nav2 instance, for e.g. /tb1/navigate_to_pose, /tb1/cmd_vel, /tb1/global_costmap and /tb1/local_costmap. Through the user interface (GUI), goals are sent to this subsystem to perform correct wheel motion. It uses the shared map and localization provided by the [[Perception and Mapping.md]] Subsystem, where it uses SLAM to generate a map which is saved so the Turtlebots can use AMCL to navigate.
+Each robot runs its own **namespaced Nav2 instance** (e.g. /tb1/navigate_to_pose, /tb1/cmd_vel, /tb1/global_costmap and /tb1/local_costmap). Higher level systems (MTSP GUI, Task Server, etc) send goals to this subsystem like the [[Interaction and Execution.md]]. It uses the shared map and localization provided by the [[Perception and Mapping.md]] Subsystem.
 
-# Files 
+# Main Files 
 
 | File | Purpose |
 | --- | --- |
-| src/smart_factory_bringup/launch/multi_robot_nav2_bringup.launch.py | Main entry point — launches Nav2 for all robots (AMCL or SLAM mode) |
-| src/smart_factory_bringup/launch/nav2_bringup/bringup_launch.py | Per-robot Nav2 bringup (localization + navigation)| 
-| src/smart_factory_bringup/params/nav2_slam_params.yaml | Core Nav2 parameters (costmaps, DWB, AMCL, etc.) |
-| src/smart_factory_bringup/launch/nav2_bringup/navigation_launch.py| Launches the controller, planner, bt_navigator, smoother, behaviour_server |
-| src/smart_factory_bringup/launch/multi_robot_gazebo_bringup.launch.py | Spawns the TurtleBots in Gazebo to run the simulation |
-| src/smart_factory_bringup/launch/nav2_bringup/localization_launch.py | enables the Nav2 to obtain the TurtleBot's pose estimate for global path planning, local control and recovery |
-| src/smart_factory_bringup/params/general_settings.yaml | Lists the initial positions and namespace of the robots used in the simulation |
-
+| `src/smart_factory_bringup/launch/multi_robot_nav2_bringup.launch.py` | Main entry point — launches Nav2 for all robots (AMCL or SLAM mode) |
+| `src/smart_factory_bringup/launch/nav2_bringup/bringup_launch.py` | Per-robot Nav2 bringup (localization + navigation)| 
+| `src/smart_factory_bringup/launch/nav2_bringup/localization_launch.py` | enables the Nav2 to obtain the TurtleBot's pose estimate for global path planning, local control and recovery |
+| `src/smart_factory_bringup/launch/nav2_bringup/navigation_launch.py` | Launches the controller, planner, bt_navigator, smoother, behaviour_server for navigation |
+| `src/smart_factory_bringup/params/nav2_slam_params.yaml` | Core Nav2 parameters (costmaps, DWB, AMCL, etc.) |
+| `src/smart_factory_bringup/launch/multi_robot_gazebo_bringup.launch.py` | Spawns the TurtleBots in Gazebo to run the simulation |
+| `src/smart_factory_bringup/params/general_settings.yaml` | Lists the initial positions and namespace of the robots used in the simulation |
 
 # Inputs & Outputs
 ## Inputs:
 - Goal poses from Rviz, GUI (MTSP)
-- Laser Scan data from each robot
+- Laser Scan data from (`/<robot>/scan`)
 - Odometry and TF data. 
-- A map from AMCL Mode after recording map from SLAM Mode
+- A (`/map`) from AMCL after recording map from SLAM Mode
 
 ## Outputs:
-- Velocity commands for /tb1/cmd_vel
-- Global and Local paths via costmaps
-- Navigation results status
-- Pose after it translates to a goal
-- Recovery actions when robot is stuck 
+- Velocity commands for (`/<robot>/cmd_vel`)
+- Global and local costmaps + planned paths
+- Navigation action feedback and results status
+- Recovery behaviours when stuck
 
 # Before Launching
-Robots must be publishing namespaced topics: `/<robot>/scan`, `/<robot>/odom`, and TF.
-- <robot> is replaced by the turtlebot number, therefore use tb1, tb2, etc for each robot to obtain the appropriate namespaced robot.
+Robots must be publishing namespaced topics: /tb1/scan`, `/tb1/odom`, and TF.
+- <robot> is replaced by the turtlebot number, therefore use tb1, tb2, and so on for each robot to obtain the appropriate namespaced robot.
 
-For **simulation**: Launch Gazebo first.
+## For **simulation**
+Launch Gazebo first
 - Otherwise there is no map for the simulated lidar to pick up
 
-In **real hardware**: Launch each robot using `namespaced_robot.launch.py` on the terminal in the Turtlebot, and on the system run the bringup for SLAM, to build the map, save it and then run AMCL. 
+## In **real hardware**
+Launch each robot using `namespaced_robot.launch.py` on the terminal when connected (via SSH) in the Turtlebot, and on the main computer terminal run the bringup for SLAM, to build the map, save it and then run AMCL with Nav2. 
 
 # Launch (Independently)
-Typically, Nav2 requires an ability to sense the local area to be able to complete movement commands successfully as it plans a path that enables cmd_vel to send correct movement to the TurtleBots. 
+Typically, Nav2 needs to sense the local area to be able to complete movement commands successfully as it plans a path that enables cmd_vel to send correct movement to the TurtleBots. 
 
 Therefore at the very least to run Nav2 successfully, use SLAM Mode detailed below. However for more accurate localization, use AMCL.
-## Simulation (SLAM Mode to map and explore)
 
+## Simulation
+**SLAM Mode** (Mapping & Exploration)
+- Terminal 1 & 2:
 'cd RS2/RS2_smart_factory/'
 
+- Terminal 1:
 'colcon build'
+
+- Terminal 1 & 2:
 'source install/setup.bash'
 
-In terminal1:
-'ros2 launch smart_factory_bringup multi_robot_gazebo_bringup.launch.py'
+- Terminal 1:
+`ros2 launch smart_factory_bringup multi_robot_gazebo_bringup.launch.py`
 
-In terminal2: 
-'ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_sim_time:=true use_slam:=true'
+Terminal 2: 
+`ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_sim_time:=true use_slam:=true`
 
-In terminal3:
-'ros2 run nav2_map_server map_saver_cli   -f src/smart_factory_bringup/map/factory_merged'
+In Terminal3:
+`ros2 run nav2_map_server map_saver_cli   -f src/smart_factory_bringup/map/factory_merged`
 
-## Simulation (AMCL Mode for localization on a saved map)
-'ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_sim_time:=true use_slam:=false' map:=<map_location_on_system>
+## Simulation 
+**AMCL Mode**  (Localization on a saved map)
+- `ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_sim_time:=true use_slam:=false` map:=<map_location_on_system>
 
 Can also not input the map:= as its defaulted to a location to /map/factory_merged in the system
 
 ## Real robot
-On turtlebot terminal:
-'ros2 launch multi_robot_bringup namespaced_robot.launch.py namespace:=<robot_name>/
+- On turtlebot terminal:
+`ros2 launch multi_robot_bringup namespaced_robot.launch.py namespace:=<robot_name>`
 
-replace robot_name with tb1, tb2, etc per Turtlebot terminal (each Turtlebot Terminal represents a different robot)
+Replace robot_name with tb1, tb2, etc per TurtleBot terminal (each TurtleBot Terminal represents a different robot)
 
-Then in computer terminal:
-'ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_slam:=true use_sim_time:=false'
+- Then in computer terminal:
+`ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_slam:=true use_sim_time:=false`
 
-Afterwards save the map generated, then run:
+- Save the map:
+`ros2 run nav2_map_server map_saver_cli   -f src/smart_factory_bringup/map/factory_merged`
+
+- To start AMCL with Nav2 run:
 'ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_slam:=false use_sim_time:=false' map:=<map_location_on_system>
 
 # Important Launch Arguments:
-- use_slam → true for SLAM mode, false for AMCL
-- use_sim_time (true for simulation and false for real robot)
-- map → path to saved map (AMCL only)
+- use_slam:= : (true for SLAM mode, false for AMCL)
+- use_sim_time:= : (true for simulation and false for real robot)
+- map:= : path to saved map (AMCL only)
 
 # Expected Outcome
 - The Nav2 Lifecycle nodes will activate for each robot
@@ -90,7 +99,6 @@ Afterwards save the map generated, then run:
 - You can send goals via RViz or MTSP GUI
 
 # Key Nodes (Per Robot Namespace)
-
 ## Navigation Nodes
 - bt_navigator: Executes behavior tree for navigation goals
 - planner_server: Global path planning (NavFn)
@@ -126,23 +134,31 @@ There are values that can be tuned to change how the robot's motion planning and
 | Obstacle Layer | obstacle_max_range, raytrace_max_range, obstacle_min_range, raytrace_min_range | 3.5, 3.5, 0.12, 0.12 | Provides the area in which objects seen in the costmap obstacle layer appear and disappear |
 
 # Limitation and Assumptions
-- To ensure multiple robots can load successfully within the simulated and real environment, the TurtleBot positions are hard-coded. Additionally, each turtlebot must be specified with their position in the map relative to one another. Changed in "general_settings.yaml"
+- To ensure multiple robots can load successfully within the simulated and real environment, the TurtleBot positions are hard-coded. Additionally, each TurtleBot must be specified with their position in the map relative to one another. Changed in "general_settings.yaml"
 
-- An area to improve by adding a traffic controller, as the multi robot system relies on the robot's slowing down and stopping. Then one of the robots should move before the next robot does. 
+- An area to improve is to add a traffic controller, as the multi robot system relies on the robot's slowing down and stopping. Then one of the robots should take priority and move first while the other must wait. 
 
-- The robots can get stuck at certain places on the map during navigation. Let the behaviour server recovery fix this. If not, send another Nav2 goal.
+- The robots can get stuck at certain places on the map during navigation. Let the behaviour server recovery fix this. If not, send another Nav2 goal. If it gets stuck on the costmap near an obstacle, the simulation may need to be reset.
 
 - Tuned to low safe speed for the real robots to prevent slipping and ensure the movement is smooth.
 
-- The saved map should be accurate with good initial poses. Otherwise the pose is offset and leads to incorrect movement.
+- The saved map from SLAM to AMCL should be accurate with good initial poses. Otherwise the pose is offset and leads to incorrect movement.
 
 # Troubleshooting
-If the Robot isn't moving in the simulation:
+**Robot isn't moving:**
 - Check you are running the correct environment command 
 (use_sim_time:=true) for simulation 
 (use_sim_time:=false) for real robot system
 
-- Go to general_settings.yaml and ensure all the turtlebots you are interacting with are placed correctly in gazebo with a unique name space (tb1, tb2, etc)
+- Go to general_settings.yaml and ensure all the turtlebots you are interacting with are placed correctly in gazebo with a unique name space (tb1, tb2, etc).
 
-Poor Localization:
-- Use the RViz "2D Pose Estimate" to set a better intiial pose
+**Poor Localization:**
+- Use the RViz `2D Pose Estimate` tool to set a better initial pose.
+
+**Nav2 fails to start:**
+- Check the lifecycle manager logs.
+- Ensure gazebo / real robots are running first before starting localization or navigation.
+
+**Frequent Recoveries / getting stuck**
+- Adjust the inflation radius and obstacle layer settings.
+- Improve map quality or add more clearance
