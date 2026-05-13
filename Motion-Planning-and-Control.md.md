@@ -85,7 +85,7 @@ Replace robot_name with tb1, tb2, etc per TurtleBot terminal (each TurtleBot Ter
 `ros2 run nav2_map_server map_saver_cli   -f src/smart_factory_bringup/map/factory_merged`
 
 - To start AMCL with Nav2 run:
-'ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_slam:=false use_sim_time:=false' map:=<map_location_on_system>
+`ros2 launch smart_factory_bringup multi_robot_nav2_bringup.launch.py use_slam:=false use_sim_time:=false` map:=<map_location_on_system>
 
 # Important Launch Arguments:
 - use_slam:= : (true for SLAM mode, false for AMCL)
