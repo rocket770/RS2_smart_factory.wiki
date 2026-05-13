@@ -136,7 +136,7 @@ There are values that can be tuned to change how the robot's motion planning and
 # Limitation and Assumptions
 - To ensure multiple robots can load successfully within the simulated and real environment, the TurtleBot positions are hard-coded. Additionally, each TurtleBot must be specified with their position in the map relative to one another. Changed in "general_settings.yaml"
 
-- An area to improve is to add a traffic controller, as the multi robot system relies on the robot's slowing down and stopping. Then one of the robots should take priority and move first while the other must wait. 
+- The multi robot system relies on the robot's slowing down and stopping to ensure they can manoeuvre around each other. Then one of the robots should take priority and move first while the other must wait. 
 
 - The robots can get stuck at certain places on the map during navigation. Let the behaviour server recovery fix this. If not, send another Nav2 goal. If it gets stuck on the costmap near an obstacle, the simulation may need to be reset.
 
