@@ -1,108 +1,94 @@
-# Exploring
+# SLAM
 
 ## What it does
 
-The `multi_robot_explorer` node finds frontiers on the shared `/map` and assigns exploration goals to available robots. It is used only in SLAM mode.
+SLAM mode runs one `slam_toolbox` node per robot namespace. Each robot builds its own local occupancy grid from its lidar and odometry, then publishes that map under its namespace, for example `/tb1/map`.
+
+SLAM does not create the final shared map by itself. The per-robot maps are consumed by [Map Merger](Map-Merger), which publishes the shared `/map`. To write that merged map to disk, use [Map Saving](Map-Saving).
 
 ## How it works
 
-The explorer runs two loops: a discovery loop and a planning loop.
+1. `multi_robot_slam_toolbox.launch.py` reads robot names from `smart_factory_bringup/params/general_settings.yaml`.
+2. For each robot, it starts `slam_toolbox` as `/<robot>/slam_toolbox`.
+3. Each instance uses:
+   - map frame: `<robot>/map`
+   - odom frame: `<robot>/odom`
+   - base frame: `<robot>/base_footprint`
+   - scan topic: `/<robot>/scan`
+4. The launch loads the default SLAM Toolbox `mapper_params_online_async.yaml` and then overlays project settings from `slam_toolbox_dynamic_overlay.yaml`.
+5. A shared `map_saver` node is also started so the merged `/map` can be saved.
 
-Discovery loop:
+The overlay is tuned for real TurtleBot3 Waffle Pi robots with LDS-01 lidar. The main idea is to keep map updates responsive while limiting the scan range and requiring stronger scan matches than the default simulation-focused settings.
 
-1. It scans active ROS topics and extracts namespaces matching `robot_namespace_regex`, for example `tb1` or `tb2`.
-2. For each discovered namespace, it creates a TF store for that robot and a Nav2 action client for `/<robot>/navigate_to_pose`.
-3. The TF store listens to `/tf`, `/tf_static`
-4. It tries to resolve each robot pose in the shared map frame using `base_frame`
-5. If a robot has a recent pose and its `NavigateToPose` action server is ready, it is marked available. If pose data becomes stale for longer than `robot_stale_timeout_sec`, the robot is made unavailable and any assignment is released.
+## Launch only SLAM
 
-Planning loop:
-
-1. If the node is paused or no `/map` has arrived yet, it does nothing.
-2. It scans the occupancy grid for frontier cells. A frontier cell must be free space, must touch unknown space, and must not touch an occupied cell.
-3. Frontier cells are grown into clusters using BFS over 8-neighbor connectivity (all neighbouring cells including diagonals)
-4. Clusters smaller than `frontier_min_cluster_size` are ignored.
-5. Nearby clusters are merged using `frontier_merge_radius_m`.
-6. Frontiers too close to active goals or recently blacklisted goals are filtered out.
-7. Idle robots are paired with candidate frontiers. For each robot/frontier pair, the node picks a usable goal cell from that frontier and computes a score.
-8. Lower scores are preferred. The score mainly uses distance, then subtracts a size bonus for larger frontiers and applies a home-bias penalty so robots tend to explore areas closer to their own starting region. (I will need to undo this, orignally to help with multi robot on small maps but doesnt work when SLAM is slow.)
-9. The global assignment step chooses robot/frontier pairs while preventing two robots from taking the same frontier or goals closer than `min_frontier_separation_m`.
-10. Selected goals are sent as `NavigateToPose` goals in the shared `map` frame.
-
-Goal lifecycle:
-
-1. When `/multi_robot_explorer/start` is called, the node unpauses and records each robot's current pose as its home pose when available.
-2. If a goal is accepted, the robot stays busy until the action result returns or the assignment times out.
-3. Reached frontier goals enter a short cooldown so they are not immediately reused.
-4. Failed or rejected goals are blacklisted for `blacklist_timeout_sec`.
-5. If no usable frontiers remain, idle robots with a captured home pose are sent home.
-
-The node starts paused by default. Starting exploration captures each robot's current pose as its home pose when available.
-
-## Launch only exploring
-
-Start map publishing and Nav2 action servers first. The explorer needs `/map`, robot TF, and `/<robot>/navigate_to_pose`.
+Start simulation or real robots first so `/<robot>/scan`, `/<robot>/odom`, and TF are available.
 
 ```bash
 cd ~/smart_factory_ws
 source /opt/ros/humble/setup.bash
 source install/setup.bash
-ros2 launch smart_factory_navigation multi_robot_explorer.launch.py \
-  map_topic:=/map \
-  use_sim_time:=false
+ros2 launch smart_factory_bringup multi_robot_slam_toolbox.launch.py use_sim_time:=false
 ```
 
 Use `use_sim_time:=true` in Gazebo.
 
-Start it with:
+This launches SLAM Toolbox and map saver only. It does not launch map merging, exploration, or AMCL.
 
-```bash
-ros2 service call /multi_robot_explorer/start std_srvs/srv/Trigger {}
-```
+## TF anchoring in SLAM mode
+
+In SLAM mode, each robot has its own local map frame, such as `tb1/map` or `tb2/map`. A static transform anchors each local robot map into the shared `map` frame so the maps can be interpreted together.
+
+The TF structure is the same idea in simulation and on real robots; the difference is where the static transform comes from:
+
+| Run type | Static transform source | Behavior |
+| --- | --- | --- |
+| Simulation | `multi_robot_nav2_bringup.launch.py` | When `use_slam:=true` and `use_sim_time:=true`, it publishes a zero `map -> <robot>/map` static transform for each robot. Gazebo already spawned the robots at the configured starting poses. |
+| Real robots | `namespaced_robot.launch.py` | Each robot publishes `map -> <namespace>/map` using its `x_pose`, `y_pose`, and `z_pose` launch arguments. These should match `general_settings.yaml`. |
+
+`use_sim_time` changes timestamps and clock source, not the basic TF design. The important TF difference is whether SLAM is running with local per-robot map frames or AMCL is localizing directly against a saved shared map.
 
 ## Interfaces
 
 | Interface | Direction | Meaning |
 | --- | --- | --- |
-| `/map` | Input | Shared occupancy grid. |
-| `/tf`, `/tf_static` | Input | Shared TF tree. |
-| `/<robot>/tf`, `/<robot>/tf_static` | Input | Namespaced TF tree. |
-| `/<robot>/navigate_to_pose` | Output action | Frontier goal sent to Nav2. |
-| `~/markers` | Output | Optional RViz debug markers. |
-
-## Services
-
-| Service | Purpose |
-| --- | --- |
-| `/multi_robot_explorer/start` | Unpauses exploration and captures home poses. |
-| `/multi_robot_explorer/pause` | Stops assigning new goals. |
-| `/multi_robot_explorer/stop` | Pauses and clears active assignments. |
-| `/multi_robot_explorer/return_home` | Sends idle robots back to captured home poses. |
-| `/multi_robot_explorer/status` | Reports map readiness, pause state, and robot states. |
+| `/<robot>/scan` | Input | Lidar scan used by SLAM Toolbox. |
+| `/<robot>/odom` to `/<robot>/base_footprint` TF | Input | Robot motion estimate used for scan matching. |
+| `/<robot>/map` | Output | Per-robot occupancy grid. |
+| `/<robot>/map_metadata` | Output | Metadata for the per-robot map. |
+| `/<robot>/map_updates` | Output | Incremental map updates. |
+| `/map_saver/save_map` | Service | Saves the current map received by map saver. |
 
 ## Key parameters
 
-| Parameter | Default | Purpose |
+| Parameter | File | Purpose |
 | --- | --- | --- |
-| `map_topic` | `/map` | Occupancy grid to explore. |
-| `robot_namespace_regex` | `^tb[0-9]+$` | Discovers robot namespaces. |
-| `base_frame` | `base_link` | Preferred base frame. |
-| `fallback_base_frame` | `base_footprint` | Backup base frame. |
-| `start_paused` | `true` | Prevents automatic goal assignment at startup. |
-| `planning_period_sec` | `1.0` | Frontier planning rate. |
-| `discovery_period_sec` | `2.0` | Robot discovery rate. |
-| `reservation_radius_m` | `1.5` | Keeps robots from selecting nearby goals. |
-| `frontier_min_cluster_size` | `8` | Ignores small frontier clusters. |
-| `min_frontier_separation_m` | `1.5` | Separates chosen frontiers. |
-| `goal_tolerance_m` | `0.75` | Distance threshold for considering a goal reached. |
-| `robot_stale_timeout_sec` | `5.0` | Marks robots unavailable when pose data is stale. |
-| `assignment_timeout_sec` | `30.0` | Releases slow assignments. |
-| `blacklist_timeout_sec` | `20.0` | Avoids recently failed goals. |
-| `cancel_goals_on_pause` | `false` | Controls whether pausing cancels active goals. |
-| `enable_rviz_markers` | `true` | Publishes debug markers. |
+| `map_update_interval` | `slam_toolbox_dynamic_overlay.yaml` | How often SLAM updates the map. |
+| `resolution` | `slam_toolbox_dynamic_overlay.yaml` | Occupancy grid resolution. |
+| `min_laser_range`, `max_laser_range` | `slam_toolbox_dynamic_overlay.yaml` | Useful lidar range limits. |
+| `minimum_travel_distance`, `minimum_travel_heading` | `slam_toolbox_dynamic_overlay.yaml` | Minimum robot motion before processing updates. |
+| `use_scan_matching` | `slam_toolbox_dynamic_overlay.yaml` | Enables scan matching. |
+| `do_loop_closing` | `slam_toolbox_dynamic_overlay.yaml` | Enables loop closure. |
+| `scan_buffer_size` | `slam_toolbox_dynamic_overlay.yaml` | Number of recent scans kept for matching and loop closure. |
+| `link_match_minimum_response_fine` | `slam_toolbox_dynamic_overlay.yaml` | Minimum scan-match quality for linking scans locally. |
+| `loop_match_minimum_response_coarse`, `loop_match_minimum_response_fine` | `slam_toolbox_dynamic_overlay.yaml` | Minimum match quality for accepting loop closures. |
+| `loop_search_maximum_distance` | `slam_toolbox_dynamic_overlay.yaml` | Maximum distance for searching loop-closure candidates. |
+| `correlation_search_space_dimension` | `slam_toolbox_dynamic_overlay.yaml` | Search window for scan matching. |
+| `occupancy_threshold` | `slam_toolbox_dynamic_overlay.yaml` | Threshold used when converting scan evidence into occupied map cells. |
+| `qos_overrides` | `multi_robot_slam_toolbox.launch.py` | Uses best-effort QoS for scan and per-robot map topics. |
+
+Parameter notes:
+
+- `map_update_interval: 0.5` updates the map frequently enough for slow robot movement and interactive exploration.
+- `resolution: 0.05` means each map cell represents 5 cm.
+- `min_laser_range: 0.12` and `max_laser_range: 3.2` keep SLAM focused on the useful part of the LDS-01 scan and avoid noisy far-range readings.
+- `minimum_travel_distance: 0.04` and `minimum_travel_heading: 0.04` allow map updates during slow driving without fusing every tiny encoder jitter.
+- `use_scan_matching: true` lets SLAM align scans against the current map instead of trusting odometry alone.
+- `do_loop_closing: true` enables closed-loop correction. When a robot revisits an area, SLAM Toolbox can detect the match and reduce accumulated drift in the map.
+- The loop-closure response thresholds are stricter than loose defaults so real hardware noise is less likely to create a false loop closure.
 
 ## Assumptions
 
-- Exploration needs Nav2, because it sends `NavigateToPose` goals.
-- Robot namespaces match `robot_namespace_regex`.
-- A shared `/map` is already being published.
+- Robot namespaces follow the names in `general_settings.yaml`.
+- Each robot publishes a namespaced lidar topic and odometry TF.
+- The final shared map is produced by map merging, not directly by SLAM Toolbox.
