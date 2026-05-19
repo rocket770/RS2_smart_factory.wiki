@@ -6,9 +6,9 @@ RS2 Smart Factory is a ROS 2 Humble multi-robot TurtleBot3 system for smart fact
 
 ## Key features / subsystem list
 
-- [Perception and Mapping](Perception-and-Mapping.md): per-robot SLAM, merged maps, frontier exploration, saved maps, and localization against an existing factory map.
-- [Interaction and Execution](Interaction-and-Execution.md): GUI task creation, task server behavior, fleet messages, and robot task execution flow.
-- [Motion Planning and Control](Motion-Planning-and-Control.md): namespaced Nav2 bringup, robot navigation, and multi-robot route planning.
+- [Perception and Mapping](Perception-and-Mapping): per-robot SLAM, merged maps, frontier exploration, saved maps, and localization against an existing factory map.
+- [Interaction and Execution](Interaction-and-Execution): MTSP GUI operation, route planning, and robot execution flow.
+- [Motion Planning and Control](Motion-Planning-and-Control): namespaced Nav2 bringup, robot navigation, and multi-robot route planning.
 
 ## Dependencies
 
@@ -234,9 +234,9 @@ Screenshot placeholders:
 
 ## Subsystem specifics
 
-- [Perception and Mapping](Perception-and-Mapping.md)
-- [Interaction and Execution](Interaction-and-Execution.md)
-- [Motion Planning and Control](Motion-Planning-and-Control.md)
+- [Perception and Mapping](Perception-and-Mapping)
+- [Interaction and Execution](Interaction-and-Execution)
+- [Motion Planning and Control](Motion-Planning-and-Control)
 
 ## Troubleshooting & FAQs
 
@@ -254,6 +254,13 @@ Screenshot placeholders:
 - Make sure the firewall allows ROS 2/DDS traffic.
 - Re-source the ROS 2 and workspace setup files in every terminal.
 - Check that each robot was launched with a namespace matching `general_settings.yaml`.
+
+### Mapping freezes or robot poses become stale after connecting a TurtleBot
+
+- Check whether the TurtleBot has a different date/time from the operator workstation.
+- If the clocks differ, ROS timestamps will not line up. Mapping may look frozen, TF/extrapolation warnings may appear, robot poses may become stale, and that robot's data may stop contributing cleanly to `/map`.
+- Run `date -u` or `python3 tools/perception_mapping/check_time_sync.py` on the TurtleBot and workstation, then compare the UTC time.
+- Synchronize the clocks with NTP or manual time sync, then relaunch the robot bringup and mapping stack.
 
 ### Robot appears in the wrong place
 
