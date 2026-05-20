@@ -6,7 +6,7 @@ RS2 Smart Factory is a ROS 2 Humble multi-robot TurtleBot3 system for smart fact
 
 ## Key features / subsystem list
 
-- [Perception and Mapping](Perception-and-Mapping): per-robot SLAM, merged maps, frontier exploration, saved maps, and localization against an existing factory map.
+- [Perception and Mapping.md](Perception-and-Mapping): per-robot SLAM, merged maps, frontier exploration, saved maps, and localization against an existing factory map.
 - [Interaction and Execution](Interaction-and-Execution): MTSP GUI operation, route planning, and robot execution flow.
 - [Motion Planning and Control](Motion-Planning-and-Control): namespaced Nav2 bringup, robot navigation, and multi-robot route planning.
 
