@@ -8,53 +8,77 @@ The active robot namespaces come from `smart_factory_bringup/params/general_sett
 
 ```mermaid
 flowchart LR
-    RobotSource["Robot bringup or Gazebo"]
-    Scan["&lt;robot_ns&gt;/scan"]
-    OdomTf["TF: &lt;robot_ns&gt;/odom -> &lt;robot_ns&gt;/base_footprint"]
-    MapAnchor["TF anchor: map -> &lt;robot_ns&gt;/map"]
+    classDef source fill:#fff4df,stroke:#9a6a00,color:#1f1f1f
+    classDef node fill:#e8f1ff,stroke:#2b5c9e,color:#1f1f1f
+    classDef topic fill:#e8f7ed,stroke:#2f7d46,color:#1f1f1f
+    classDef service fill:#f3e8ff,stroke:#6b3fa0,color:#1f1f1f
+    classDef action fill:#ffe8ef,stroke:#a33d5e,color:#1f1f1f
+    classDef external fill:#fff7e8,stroke:#b36b00,color:#1f1f1f
+    classDef tf fill:#f4f4f4,stroke:#666,color:#1f1f1f
 
-    Slam["&lt;robot_ns&gt;/slam_toolbox"]
-    RobotMap["&lt;robot_ns&gt;/map"]
-    SlamSide["&lt;robot_ns&gt;/map_metadata and &lt;robot_ns&gt;/map_updates"]
+    subgraph RobotInputs["Robot inputs per namespace"]
+        direction TB
+        RobotSource["Source: robot bringup or Gazebo"]
+        ScanTopic["Topic: &lt;robot_ns&gt;/scan"]
+        OdomTf["TF: &lt;robot_ns&gt;/odom -> &lt;robot_ns&gt;/base_footprint"]
+        MapAnchor["TF: map -> &lt;robot_ns&gt;/map"]
+        RobotSource --> ScanTopic
+        RobotSource --> OdomTf
+    end
 
-    Merge["/merge_map"]
-    SharedMap["/map"]
-    Saver["/map_saver"]
-    SaveService["/map_saver/save_map"]
+    subgraph PerRobotSlam["Per-robot SLAM"]
+        direction TB
+        SlamNode["Node: &lt;robot_ns&gt;/slam_toolbox"]
+        RobotMapTopic["Topic: &lt;robot_ns&gt;/map"]
+        SlamSideTopics["Topics: &lt;robot_ns&gt;/map_metadata, &lt;robot_ns&gt;/map_updates"]
+        SlamNode --> RobotMapTopic
+        SlamNode -.-> SlamSideTopics
+    end
 
-    Explorer["/multi_robot_explorer"]
-    ExplorerServices["/multi_robot_explorer/start, pause, stop, return_home, status"]
-    Markers["/multi_robot_explorer/markers"]
+    subgraph SharedMapping["Shared map build and save"]
+        direction TB
+        MergeNode["Node: /merge_map"]
+        SharedMapTopic["Topic: /map"]
+        MapSaverNode["Node: /map_saver"]
+        SaveMapService["Service: /map_saver/save_map"]
+        MergeNode --> SharedMapTopic
+        SharedMapTopic --> MapSaverNode
+        SaveMapService -.-> MapSaverNode
+    end
 
-    Nav2["External &lt;robot_ns&gt; Nav2 stack"]
-    NavGoal["&lt;robot_ns&gt;/navigate_to_pose"]
-    NavCostmap["&lt;robot_ns&gt;/global_costmap/costmap"]
+    subgraph ExplorationNav2["Exploration and external Nav2 boundary"]
+        direction TB
+        ExplorerNode["Node: /multi_robot_explorer"]
+        ExplorerServices["Services: /multi_robot_explorer/start, pause, stop, return_home, status"]
+        MarkerTopic["Topic: /multi_robot_explorer/markers"]
+        NavAction["Action: &lt;robot_ns&gt;/navigate_to_pose"]
+        Nav2Boundary["External: &lt;robot_ns&gt; Nav2 stack"]
+        CostmapTopic["Topic: &lt;robot_ns&gt;/global_costmap/costmap"]
+        ExplorerServices -.-> ExplorerNode
+        ExplorerNode --> MarkerTopic
+        ExplorerNode -- "frontier or return-home goal" --> NavAction
+        NavAction --> Nav2Boundary
+        Nav2Boundary --> CostmapTopic
+        CostmapTopic --> ExplorerNode
+    end
 
-    RobotSource --> Scan
-    RobotSource --> OdomTf
-    Scan --> Slam
-    OdomTf --> Slam
-    Slam --> RobotMap
-    Slam -.-> SlamSide
+    ScanTopic --> SlamNode
+    OdomTf --> SlamNode
+    RobotMapTopic --> MergeNode
+    MapAnchor -.-> MergeNode
 
-    RobotMap --> Merge
-    MapAnchor -.-> Merge
-    Merge --> SharedMap
+    SharedMapTopic --> ExplorerNode
+    SharedMapTopic --> Nav2Boundary
+    ScanTopic --> Nav2Boundary
+    OdomTf --> Nav2Boundary
 
-    SharedMap --> Saver
-    SaveService -.-> Saver
-
-    SharedMap --> Explorer
-    ExplorerServices -.-> Explorer
-    Explorer --> Markers
-    Explorer -- "frontier or return-home goal" --> NavGoal
-    NavGoal --> Nav2
-    Nav2 --> NavCostmap
-    NavCostmap --> Explorer
-
-    SharedMap --> Nav2
-    Scan --> Nav2
-    OdomTf --> Nav2
+    class RobotSource source
+    class SlamNode,MergeNode,MapSaverNode,ExplorerNode node
+    class ScanTopic,RobotMapTopic,SlamSideTopics,SharedMapTopic,MarkerTopic,CostmapTopic topic
+    class SaveMapService,ExplorerServices service
+    class NavAction action
+    class Nav2Boundary external
+    class OdomTf,MapAnchor tf
 ```
 
 In SLAM mode, the important path is:
@@ -67,37 +91,60 @@ In SLAM mode, the important path is:
 
 ```mermaid
 flowchart LR
-    SavedMap["Saved map YAML and image"]
-    MapServer["/map_server"]
-    SharedMap["/map"]
+    classDef source fill:#fff4df,stroke:#9a6a00,color:#1f1f1f
+    classDef node fill:#e8f1ff,stroke:#2b5c9e,color:#1f1f1f
+    classDef topic fill:#e8f7ed,stroke:#2f7d46,color:#1f1f1f
+    classDef external fill:#fff7e8,stroke:#b36b00,color:#1f1f1f
+    classDef tf fill:#f4f4f4,stroke:#666,color:#1f1f1f
 
-    RobotSource["Robot bringup or Gazebo"]
-    Scan["&lt;robot_ns&gt;/scan"]
-    OdomTf["TF: &lt;robot_ns&gt;/odom -> &lt;robot_ns&gt;/base_footprint"]
+    subgraph MapInput["Saved map input"]
+        direction TB
+        SavedMapFiles["Source: saved map YAML and image"]
+        MapServerNode["Node: /map_server"]
+        SharedMapTopic["Topic: /map"]
+        SavedMapFiles --> MapServerNode
+        MapServerNode --> SharedMapTopic
+    end
 
-    InitialPose["&lt;robot_ns&gt;/initialpose"]
-    Amcl["&lt;robot_ns&gt;/amcl"]
-    LocalizationTf["Localization TF: map -> &lt;robot_ns&gt;/odom"]
-    ParticleCloud["&lt;robot_ns&gt;/particle_cloud"]
+    subgraph RobotInputs["Robot inputs per namespace"]
+        direction TB
+        RobotSource["Source: robot bringup or Gazebo"]
+        ScanTopic["Topic: &lt;robot_ns&gt;/scan"]
+        OdomTf["TF: &lt;robot_ns&gt;/odom -> &lt;robot_ns&gt;/base_footprint"]
+        RobotSource --> ScanTopic
+        RobotSource --> OdomTf
+    end
 
-    Nav2["External &lt;robot_ns&gt; Nav2 stack"]
+    subgraph Localization["Per-robot localization"]
+        direction TB
+        InitialPoseTopic["Topic: &lt;robot_ns&gt;/initialpose"]
+        AmclNode["Node: &lt;robot_ns&gt;/amcl"]
+        LocalizationTf["TF: map -> &lt;robot_ns&gt;/odom"]
+        ParticleCloudTopic["Topic: &lt;robot_ns&gt;/particle_cloud"]
+        InitialPoseTopic -.-> AmclNode
+        AmclNode --> LocalizationTf
+        AmclNode --> ParticleCloudTopic
+    end
 
-    SavedMap --> MapServer
-    MapServer --> SharedMap
+    subgraph Nav2Use["External Nav2 boundary"]
+        direction TB
+        Nav2Boundary["External: &lt;robot_ns&gt; Nav2 stack"]
+    end
 
-    RobotSource --> Scan
-    RobotSource --> OdomTf
-    SharedMap --> Amcl
-    Scan --> Amcl
-    OdomTf --> Amcl
-    InitialPose -.-> Amcl
+    SharedMapTopic --> AmclNode
+    ScanTopic --> AmclNode
+    OdomTf --> AmclNode
 
-    Amcl --> LocalizationTf
-    Amcl --> ParticleCloud
-    LocalizationTf --> Nav2
-    SharedMap --> Nav2
-    Scan --> Nav2
-    OdomTf --> Nav2
+    LocalizationTf --> Nav2Boundary
+    SharedMapTopic --> Nav2Boundary
+    ScanTopic --> Nav2Boundary
+    OdomTf --> Nav2Boundary
+
+    class SavedMapFiles,RobotSource source
+    class MapServerNode,AmclNode node
+    class SharedMapTopic,ScanTopic,InitialPoseTopic,ParticleCloudTopic topic
+    class Nav2Boundary external
+    class OdomTf,LocalizationTf tf
 ```
 
 In AMCL mode, the important path is:
