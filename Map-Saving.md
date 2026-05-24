@@ -6,6 +6,8 @@ Map saving writes the merged `/map` occupancy grid to a YAML file plus an image 
 
 The save interface is `/map_saver/save_map`. It is a ROS service, not a topic.
 
+Saved maps are stored as a YAML metadata file plus an image file, usually PGM or PNG. The YAML records the image filename, resolution, origin, and occupancy thresholds; the PGM/PNG stores the occupancy grid pixels that AMCL and map server load.
+
 ## Normal path through the GUI
 
 In SLAM mode, the GUI calls `/map_saver/save_map` with:

@@ -69,11 +69,18 @@ Clone and build the project workspace:
 cd ~
 git clone https://github.com/rocket770/RS2_smart_factory.git smart_factory_ws
 cd ~/smart_factory_ws
+git checkout main
 source /opt/ros/humble/setup.bash
 rosdep update
 rosdep install --from-paths src --ignore-src -r -y
 colcon build --symlink-install
 source install/setup.bash
+```
+
+The recommended branch for simulation is `main`. For real robots, `real-robot-test-nick` is optimized for physical TurtleBot3 runs:
+
+```bash
+git checkout real-robot-test-nick
 ```
 
 Install the namespaced robot launch file and URDF assets on each real TurtleBot3:
@@ -225,12 +232,25 @@ There is no fixed robot count in the wiki workflow. The practical limit depends 
 - In existing-map mode, Nav2 localizes each robot against the provided map.
 - The GUI can be used to create tasks and send routes.
 
-Screenshot placeholders:
+Short startup warnings from RViz, Nav2, or DDS can appear while nodes discover each other and lifecycle nodes activate. These can usually be ignored if the warnings stop, `/map` is being received, TF is connected, and Nav2 action servers become available.
 
-- TODO: Add Gazebo simulation screenshot.
-- TODO: Add RViz multi-robot navigation screenshot.
-- TODO: Add GUI screenshot.
-- TODO: Add real TurtleBot3 hardware setup photo.
+Screenshots:
+
+Gazebo simulation (`gazebo_sim.png`):
+
+![Gazebo simulation](images/gazebo_sim.png)
+
+RViz multi-robot navigation (`rviz_multi_robot.png`):
+
+![RViz multi-robot navigation](images/rviz_multi_robot.png)
+
+GUI (`GUI.png`):
+
+![GUI](images/GUI.png)
+
+Real TurtleBot3 hardware setup (`real_robot_setup.jpg`):
+
+![Real TurtleBot3 hardware setup](images/real_robot_setup.jpg)
 
 ## Subsystem specifics
 
