@@ -4,6 +4,8 @@ This is the lower-level companion to [Perception and Mapping](Perception-and-Map
 
 The active robot namespaces come from `smart_factory_bringup/params/general_settings.yaml`. In this workspace they are `tb1` and `tb2`. In the diagrams, `<robot_ns>/...` means the same interface exists once per active robot namespace, for example `tb1/map` and `tb2/map`.
 
+Diagram labels are shortened to keep the rendered boxes readable. The full node, topic, service, and action names are listed in the interface summary.
+
 ## SLAM Mode
 
 ```mermaid
@@ -18,29 +20,29 @@ flowchart LR
 
     subgraph RobotInputs["Robot inputs per namespace"]
         direction TB
-        RobotSource["Source: robot bringup or Gazebo"]
-        ScanTopic["Topic: &lt;robot_ns&gt;/scan"]
-        OdomTf["TF: &lt;robot_ns&gt;/odom -> &lt;robot_ns&gt;/base_footprint"]
-        MapAnchor["TF: map -> &lt;robot_ns&gt;/map"]
+        RobotSource["Source: robot or Gazebo"]
+        ScanTopic["Topic: scan"]
+        OdomTf["TF: odom -> base"]
+        MapAnchor["TF: map -> local map"]
         RobotSource --> ScanTopic
         RobotSource --> OdomTf
     end
 
     subgraph PerRobotSlam["Per-robot SLAM"]
         direction TB
-        SlamNode["Node: &lt;robot_ns&gt;/slam_toolbox"]
-        RobotMapTopic["Topic: &lt;robot_ns&gt;/map"]
-        SlamSideTopics["Topics: &lt;robot_ns&gt;/map_metadata, &lt;robot_ns&gt;/map_updates"]
+        SlamNode["Node: slam_toolbox"]
+        RobotMapTopic["Topic: robot map"]
+        SlamSideTopics["Topics: map metadata/updates"]
         SlamNode --> RobotMapTopic
         SlamNode -.-> SlamSideTopics
     end
 
     subgraph SharedMapping["Shared map build and save"]
         direction TB
-        MergeNode["Node: /merge_map"]
-        SharedMapTopic["Topic: /map"]
-        MapSaverNode["Node: /map_saver"]
-        SaveMapService["Service: /map_saver/save_map"]
+        MergeNode["Node: merge_map"]
+        SharedMapTopic["Topic: shared map"]
+        MapSaverNode["Node: map_saver"]
+        SaveMapService["Service: save_map"]
         MergeNode --> SharedMapTopic
         SharedMapTopic --> MapSaverNode
         SaveMapService -.-> MapSaverNode
@@ -48,15 +50,15 @@ flowchart LR
 
     subgraph ExplorationNav2["Exploration and external Nav2 boundary"]
         direction TB
-        ExplorerNode["Node: /multi_robot_explorer"]
-        ExplorerServices["Services: /multi_robot_explorer/start, pause, stop, return_home, status"]
-        MarkerTopic["Topic: /multi_robot_explorer/markers"]
-        NavAction["Action: &lt;robot_ns&gt;/navigate_to_pose"]
-        Nav2Boundary["External: &lt;robot_ns&gt; Nav2 stack"]
-        CostmapTopic["Topic: &lt;robot_ns&gt;/global_costmap/costmap"]
+        ExplorerNode["Node: explorer"]
+        ExplorerServices["Services: explorer control"]
+        MarkerTopic["Topic: markers"]
+        NavAction["Action: navigate_to_pose"]
+        Nav2Boundary["External: Nav2 stack"]
+        CostmapTopic["Topic: global costmap"]
         ExplorerServices -.-> ExplorerNode
         ExplorerNode --> MarkerTopic
-        ExplorerNode -- "frontier or return-home goal" --> NavAction
+        ExplorerNode -- "goal" --> NavAction
         NavAction --> Nav2Boundary
         Nav2Boundary --> CostmapTopic
         CostmapTopic --> ExplorerNode
@@ -99,28 +101,28 @@ flowchart LR
 
     subgraph MapInput["Saved map input"]
         direction TB
-        SavedMapFiles["Source: saved map YAML and image"]
-        MapServerNode["Node: /map_server"]
-        SharedMapTopic["Topic: /map"]
+        SavedMapFiles["Source: saved map files"]
+        MapServerNode["Node: map_server"]
+        SharedMapTopic["Topic: shared map"]
         SavedMapFiles --> MapServerNode
         MapServerNode --> SharedMapTopic
     end
 
     subgraph RobotInputs["Robot inputs per namespace"]
         direction TB
-        RobotSource["Source: robot bringup or Gazebo"]
-        ScanTopic["Topic: &lt;robot_ns&gt;/scan"]
-        OdomTf["TF: &lt;robot_ns&gt;/odom -> &lt;robot_ns&gt;/base_footprint"]
+        RobotSource["Source: robot or Gazebo"]
+        ScanTopic["Topic: scan"]
+        OdomTf["TF: odom -> base"]
         RobotSource --> ScanTopic
         RobotSource --> OdomTf
     end
 
     subgraph Localization["Per-robot localization"]
         direction TB
-        InitialPoseTopic["Topic: &lt;robot_ns&gt;/initialpose"]
-        AmclNode["Node: &lt;robot_ns&gt;/amcl"]
-        LocalizationTf["TF: map -> &lt;robot_ns&gt;/odom"]
-        ParticleCloudTopic["Topic: &lt;robot_ns&gt;/particle_cloud"]
+        InitialPoseTopic["Topic: initial pose"]
+        AmclNode["Node: amcl"]
+        LocalizationTf["TF: map -> odom"]
+        ParticleCloudTopic["Topic: particle cloud"]
         InitialPoseTopic -.-> AmclNode
         AmclNode --> LocalizationTf
         AmclNode --> ParticleCloudTopic
@@ -128,7 +130,7 @@ flowchart LR
 
     subgraph Nav2Use["External Nav2 boundary"]
         direction TB
-        Nav2Boundary["External: &lt;robot_ns&gt; Nav2 stack"]
+        Nav2Boundary["External: Nav2 stack"]
     end
 
     SharedMapTopic --> AmclNode
