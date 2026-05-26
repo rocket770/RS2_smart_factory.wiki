@@ -27,10 +27,10 @@ The current workflow assumes:
 - In simulation, Gazebo is launched before the GUI.
 - On real robots, each TurtleBot3 is already running under the correct namespace before the GUI starts.
 - Robot namespaces and start poses match `src/smart_factory_bringup/params/general_settings.yaml`.
-- The GUI currently only supports the hardcoded namespaces `tb1`, `tb2`, `tb3`, and `tb4`.
+- The GUI loads robot namespaces from `src/smart_factory_bringup/params/general_settings.yaml` when available and falls back to default namespaces such as `tb1`, `tb2`, `tb3`, and `tb4` only if that file is missing or incomplete.
 - Nav2 action servers such as `/<robot>/navigate_to_pose` are available before route execution can succeed.
 - In AMCL mode, a saved map YAML is available before starting the nav stack.
-- The GUI does not expose a direct `use_sim_time` control when launching the nav stack.
+- The GUI exposes a `Sim Time` toggle and passes that choice into the nav-stack launch.
 
 For simulation:
 
@@ -78,7 +78,7 @@ Use this mode when localizing against an existing saved map.
 
 - The GUI launches the Nav2 stack in localization mode.
 - The selected map YAML is passed to the map server.
-- `Set AMCL Poses From Current` optionally publishes `/<robot>/initialpose` estimates using the live TF pose currently seen by the GUI.
+- `Set AMCL Poses From Current` optionally publishes `/<robot>/initialpose` estimates using the best pose source currently available to the GUI, preferring saved SLAM handoff poses, then TF lookup, then cached live pose data.
 - This AMCL pose publication is manual from the GUI; it is not automatically triggered by nav-stack startup.
 
 #### SLAM mode
@@ -86,8 +86,9 @@ Use this mode when localizing against an existing saved map.
 Use this mode when building a new map.
 
 - The GUI launches `multi_robot_nav2_bringup.launch.py` with `use_slam:=true`.
-- The SLAM, map merge, and explorer stack start together.
-- The explorer remains paused after launch until the user presses `Resume`.
+- The SLAM, map merge, and explorer-related services start together.
+- After the nav stack is launched, the GUI waits for explorer readiness and robot poses, then requests explorer start automatically when those prerequisites are met.
+- `Pause` can still stop exploration, and `Play/Resume` can restart it later.
 - `Save Map` calls `/map_saver/save_map` to request a saved merged map.
 
 ### Execution behavior
@@ -105,11 +106,13 @@ The current execution flow is:
 Current behavior to keep in mind:
 
 - MTSP start positions come from live TF poses, not from manually clicked move targets.
-- Only robots with live TF poses are included in a generated MTSP problem.
+- Only robots with live poses and ready Nav2 action servers are included in a generated MTSP problem.
 - Manual move commands and MTSP execution both use Nav2 `NavigateToPose`.
+- Manual move commands are ignored while MTSP execution is active.
 - `Pause` cancels active GUI-controlled goals but preserves execution progress so it can resume.
 - `Resume` continues paused MTSP execution and also resumes explorer behavior if the SLAM explorer stack is active.
 - `Emergency Stop` cancels GUI-controlled goals and clears the current MTSP execution state.
+- `Start Execution` is blocked while the solver process is still running, even if an intermediate `mtsp_best_solution` has already been received.
 - The planner cost backend is currently `nav2`, and the solver uses the first planned robot's `ComputePathToPose` action name when generating path costs.
 
 ### Expected outcome
@@ -142,6 +145,7 @@ Use this as the minimum subsystem-level validation flow:
 | Control | Meaning |
 | --- | --- |
 | GUI mode | Chooses `Load Existing Map (AMCL)` or `Use SLAM + Explore`. |
+| `Sim Time` | Toggles whether the GUI and launched nav stack use ROS simulation time. |
 | `map` path | Saved map YAML used in AMCL mode. |
 | `goal` click mode | Adds MTSP goal points to the current planning problem. |
 | `move_robot` click mode | Sends a manual `NavigateToPose` goal to the selected robot. |
@@ -150,9 +154,9 @@ Use this as the minimum subsystem-level validation flow:
 | `Clear Goals` | Removes all currently selected MTSP goals from the GUI. |
 | `Clear Move Targets` | Clears the displayed manual move target markers. |
 | `Start Nav Stack` | Launches the nav-stack bringup process from the GUI. |
-| `Stop Nav Stack` | Stops the nav-stack process launched by the GUI. |
+| `Stop Nav Stack` | Stops the nav-stack process launched by the GUI and, in SLAM mode, captures the latest poses for later AMCL handoff. |
 | `Pause` | Pauses GUI-controlled execution and requests explorer pause. |
-| `Resume` | Resumes GUI-controlled execution and requests explorer resume. |
+| `Play/Resume` | Resumes GUI-controlled execution and requests explorer resume/start. |
 | `Emergency Stop` | Cancels GUI-controlled goals and clears active MTSP execution state. |
 | `Run MTSP` | Launches the solver with the current problem and hyperparameters. |
 | `Start Execution` | Executes the latest valid MTSP result through Nav2. |
@@ -183,7 +187,7 @@ Use this as the minimum subsystem-level validation flow:
 | Parameter | Values | Used by | Meaning |
 | --- | --- | --- | --- |
 | `use_slam` | `true` / `false` | `multi_robot_nav2_bringup.launch.py` | Chooses SLAM or localization mode. |
-| `use_sim_time` | `true` / `false` | Nav stack | Bringup launch argument not exposed directly by the GUI. |
+| `use_sim_time` | `true` / `false` | GUI and nav stack | Bringup launch argument controlled directly by the GUI `Sim Time` toggle. |
 | `enable_rviz` | `true` / `false` | Bringup | Controls per-robot RViz launch. |
 
 ## Interfaces
@@ -207,9 +211,8 @@ Use this as the minimum subsystem-level validation flow:
 - The MTSP GUI is the current operator workflow and the main UI path for this subsystem.
 - Route execution depends on Nav2 action servers already being available for the robot namespaces in use.
 - Namespaces, start poses, and TF layout must match `general_settings.yaml` for the overall GUI workflow to behave correctly.
-- The current GUI only supports the hardcoded robot namespaces `tb1`, `tb2`, `tb3`, and `tb4`.
-- The GUI does not expose a direct `use_sim_time` control for the nav-stack launch.
-- Only robots with live TF poses are included in a generated MTSP problem.
+- The GUI expects robot definitions to be available in `general_settings.yaml`; otherwise it falls back to default namespaces.
+- Only robots with live pose data and reachable Nav2 servers are included in a generated MTSP problem.
 - This page does not replace the detailed workspace installation or robot setup instructions on [Home](Home).
 
 ## Troubleshooting & FAQs
@@ -245,4 +248,5 @@ Use this as the minimum subsystem-level validation flow:
 
 - Confirm the nav-stack process launched successfully from the GUI.
 - Check whether the explorer services under `/multi_robot_explorer/*` are available.
-- Press `Resume`, because the explorer remains paused after launch until the user resumes it.
+- Wait for the GUI to detect explorer readiness and robot poses, since explorer start is retried automatically after launch.
+- If exploration was manually paused, press `Play/Resume` to start it again.
