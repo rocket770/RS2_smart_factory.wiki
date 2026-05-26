@@ -38,7 +38,7 @@ For simulation:
 cd ~/smart_factory_ws
 source /opt/ros/humble/setup.bash
 source install/setup.bash
-ros2 launch smart_factory_bringup multi_robot_gazebo_bringup.launch.py use_sim_time:=true
+ros2 launch smart_factory_bringup multi_robot_gazebo_bringup.launch.py 
 ```
 
 For real robots, launch each robot under the same namespace used in `general_settings.yaml`. Full hardware setup is documented on [Home](Home).
