@@ -85,7 +85,7 @@ Use this mode when localizing against an existing saved map.
 
 Use this mode when building a new map.
 
-- The GUI launches `multi_robot_nav2_bringup.launch.py` with `use_slam:=true`.
+- The GUI launches `multi_robot_nav2_bringup.launch.py`
 - The SLAM, map merge, and explorer-related services start together.
 - After the nav stack is launched, the GUI reports that exploration is paused until the operator presses `Play/Resume`.
 - `Pause` can stop exploration, and `Play/Resume` is the operator control used to start or restart it later.
