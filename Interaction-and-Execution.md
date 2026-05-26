@@ -68,7 +68,7 @@ The normal workflow is:
 6. Optionally use `move_robot` mode to send a one-off manual Nav2 goal to the selected robot.
 7. Click `Run MTSP` to launch the solver and wait for a valid result.
 8. Click `Start Execution` to send each robot through its assigned goals in order.
-9. Use `Pause`, `Resume`, or `Emergency Stop` as needed during execution.
+9. Use `Pause`, `Resume`, `Home` or `Emergency Stop` as needed during execution.
 
 ### Mode-specific behavior
 
