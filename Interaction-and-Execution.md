@@ -87,8 +87,8 @@ Use this mode when building a new map.
 
 - The GUI launches `multi_robot_nav2_bringup.launch.py` with `use_slam:=true`.
 - The SLAM, map merge, and explorer-related services start together.
-- After the nav stack is launched, the GUI waits for explorer readiness and robot poses, then requests explorer start automatically when those prerequisites are met.
-- `Pause` can still stop exploration, and `Play/Resume` can restart it later.
+- After the nav stack is launched, the GUI reports that exploration is paused until the operator presses `Play/Resume`.
+- `Pause` can stop exploration, and `Play/Resume` is the operator control used to start or restart it later.
 - `Save Map` calls `/map_saver/save_map` to request a saved merged map.
 
 ### Execution behavior
@@ -109,6 +109,7 @@ Current behavior to keep in mind:
 - Only robots with live poses and ready Nav2 action servers are included in a generated MTSP problem.
 - Manual move commands and MTSP execution both use Nav2 `NavigateToPose`.
 - Manual move commands are ignored while MTSP execution is active.
+- `Home` first tries the explorer return-home service and otherwise falls back to sending robots to the configured home poses loaded from `general_settings.yaml`.
 - `Pause` cancels active GUI-controlled goals but preserves execution progress so it can resume.
 - `Resume` continues paused MTSP execution and also resumes explorer behavior if the SLAM explorer stack is active.
 - `Emergency Stop` cancels GUI-controlled goals and clears the current MTSP execution state.
@@ -150,11 +151,12 @@ Use this as the minimum subsystem-level validation flow:
 | `goal` click mode | Adds MTSP goal points to the current planning problem. |
 | `move_robot` click mode | Sends a manual `NavigateToPose` goal to the selected robot. |
 | `Robot` selector | Chooses which robot receives a manual move target. |
-| `Set AMCL Poses From Current` | Publishes `/<robot>/initialpose` estimates using current live TF poses. |
+| `Set AMCL Poses From Current` | Publishes `/<robot>/initialpose` estimates using the best pose source currently available to the GUI. |
 | `Clear Goals` | Removes all currently selected MTSP goals from the GUI. |
 | `Clear Move Targets` | Clears the displayed manual move target markers. |
 | `Start Nav Stack` | Launches the nav-stack bringup process from the GUI. |
 | `Stop Nav Stack` | Stops the nav-stack process launched by the GUI and, in SLAM mode, captures the latest poses for later AMCL handoff. |
+| `Home` | Requests return-home through `/multi_robot_explorer/return_home` when available; otherwise sends each robot to its configured home pose through Nav2. |
 | `Pause` | Pauses GUI-controlled execution and requests explorer pause. |
 | `Play/Resume` | Resumes GUI-controlled execution and requests explorer resume/start. |
 | `Emergency Stop` | Cancels GUI-controlled goals and clears active MTSP execution state. |
@@ -248,5 +250,5 @@ Use this as the minimum subsystem-level validation flow:
 
 - Confirm the nav-stack process launched successfully from the GUI.
 - Check whether the explorer services under `/multi_robot_explorer/*` are available.
-- Wait for the GUI to detect explorer readiness and robot poses, since explorer start is retried automatically after launch.
-- If exploration was manually paused, press `Play/Resume` to start it again.
+- Press `Play/Resume`, because the current GUI leaves exploration paused until the operator starts it.
+- If `Play/Resume` still does not work, check whether the explorer services under `/multi_robot_explorer/*` are available and whether robot poses are being published.
