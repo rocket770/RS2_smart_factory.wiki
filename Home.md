@@ -261,7 +261,7 @@ Robot `tb1` is the reference robot at `(0.0, 0.0)`. Robot `tb2` starts 2.5 meter
 ### Setting System Clock
 To ensure there is minimal difference in time of sending messages to the TurtleBot when running, the following procedure can help. 
 
-1st Download Chrony
+1st Download Chrony (ensuring your laptop is connected to the internet)
 `sudo apt update`
 `sudo apt install chrony`
 
@@ -272,7 +272,7 @@ Use: `ip -4 addr` OR `hostname -I`
 Find it on wlp0s20f3
 e.g. 192.168.0.134
 
-3rd - configure the main clock on your computer terminal
+3rd - configure the main clock on your computer terminal (switch back to a network with wifi)
 `sudo nano /etc/chrony/chrony.conf`
 
 At the bottom of this page input
@@ -296,7 +296,7 @@ Ctrl + X | Y | close
 
 input:
 `sudo systemctl restart chrony`
-`chronyc tracking`
+`chronyc tracking` or `chronyc makestep`
 
 Disable firewall either by:
 `sudo ufw disable`
@@ -305,19 +305,60 @@ OR
 
 `sudo ufw allow 123/udp`
 
-4th - Setting connected system clock to Turtlebot
+4th - Setting connected system clock to TurtleBot (Switch back to Turtlebot_MMR)
 
 SSH into your TurtleBot
 TurtleBot should have systemctl
 
-otherwise connect with another TurtleBot
+Otherwise connect with another TurtleBot
 `sudo nano /etc/systemd/timesyncd.conf`
 
-At the bottom (Time should already be there):
+At the bottom of this conf(Time should already be there):
 [Time]
 NTP=<LAPTOP_ROUTER_IP>
 FallbackNTP=
 
+Ctrl + x | Y | Close
+
+Finally, run
+
+`sudo systemctl restart systemd-timesyncd`
+`sudo timedatectl set-ntp true`
+`sleep 20`
+
+5th - Check clocks are synchronised
+
+(TurtleBot) 
+
+`timedatectl`
+ubuntu@turtlebot06:~/rs2_ws$ timedatectl
+               Local time: Wed 2026-05-27 11:32:10 AEST
+           Universal time: Wed 2026-05-27 01:32:10 UTC
+                 RTC time: n/a
+                Time zone: Australia/Sydney (AEST, +1000)
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: no
+
+(Computer Terminal)
+`timedatectl`
+melroop@Melroop-Lenovo-Laptop:~/RS2/RS2_smart_factory$ timedatectl
+               Local time: Wed 2026-05-27 11:32:10 AEST
+           Universal time: Wed 2026-05-27 01:32:10 UTC
+                 RTC time: Wed 2026-05-27 01:32:10
+                Time zone: Australia/Sydney (AEST, +1000)
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: no
+
+### Alternatively
+Grab the date from your computer terminal:
+`date -u "+%Y-%m-%d %H:%M:%S UTC"`
+
+Copy the UTC time and input it within the TurtleBot Terminal considering an input delay of 10 seconds
+`sudo date -s "<date from computer>"`
+
+Then run
 ### Start simulation if needed
 
 For simulation runs, start Gazebo first:
