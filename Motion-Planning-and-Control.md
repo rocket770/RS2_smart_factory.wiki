@@ -241,11 +241,11 @@ There are values that can be tuned to change how the robot's motion planning and
 |---|---|---:|---|
 | Launch Mode | `use_slam` | `false` default | Chooses between using a saved map with AMCL or building a map live with SLAM. |
 | Robot Setup | `robots` in `general_settings.yaml` | `tb1` enabled | Defines which robot namespaces are launched and their starting poses. |
-| Control Rate | `controller_frequency` | `15.0 Hz` | How often Nav2 updates control commands. Higher values react faster but use more CPU. |
+| Control Rate | `controller_frequency` | `5.0 Hz` | How often Nav2 updates control commands. Higher values react faster but use more CPU. |
 | Speed Limits | `max_vel_x`, `max_vel_theta` | `0.12 m/s`, `0.6 rad/s` | Caps robot movement speed for safe indoor/factory navigation. |
 | Goal Tolerance | `xy_goal_tolerance`, `yaw_goal_tolerance` | `0.25 m`, `0.25 rad` | Defines how close the robot must get before a goal is considered reached. |
 | Local Costmap | `width`, `height`, `resolution` | `4 m`, `4 m`, `0.05 m/cell` | Defines the nearby obstacle map used for local avoidance. |
-| Obstacle Buffer | `inflation_radius` | `0.20 m` | Adds clearance around obstacles so the robot does not plan too close to walls or objects. |
+| Obstacle Buffer | `inflation_radius` | `0.20 m` | Adds clearance around obstacles so the robot does not plan too close to walls or objects. This ensures the distance the robot maintains from obstacles is at least 20cm. |
 | Global Planner | `GridBased.plugin` | `nav2_navfn_planner/NavfnPlanner` | Main planner used to calculate paths across the map. |
 | Unknown Space | `allow_unknown` | `true` | Allows planning through unexplored or unknown areas, useful during SLAM/exploration. |
 | Localization | `robot_model_type` | `nav2_amcl::DifferentialMotionModel` | Assumes TurtleBot-style differential drive motion for AMCL localization. |
