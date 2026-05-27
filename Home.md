@@ -258,6 +258,66 @@ robots:
 
 Robot `tb1` is the reference robot at `(0.0, 0.0)`. Robot `tb2` starts 2.5 meters in the positive x direction and 0.5 meters in the positive y direction from `tb1`. Add more robots by adding more entries and launching each robot with the same namespace and matching starting pose.
 
+### Setting System Clock
+To ensure there is minimal difference in time of sending messages to the TurtleBot when running, the following procedure can help. 
+
+1st Download Chrony
+`sudo apt update`
+`sudo apt install chrony`
+
+2nd - Connect to the TurtleBot_MMR router
+Find your local ip address for your computer. 
+
+Use: `ip -4 addr` OR `hostname -I`
+Find it on wlp0s20f3
+e.g. 192.168.0.134
+
+3rd - configure the main clock on your computer terminal
+`sudo nano /etc/chrony/chrony.conf`
+
+At the bottom of this page input
+allow <base_ip>
+local stratum 10
+
+e.g.
+allow 192.168.0.0/24
+local stratum 10
+
+if your ip was 192.168.0.XXX
+
+else
+if ip was 192.168.1.XXX
+
+input:
+allow 192.168.1.0/24
+local stratum 10
+
+Ctrl + X | Y | close
+
+input:
+`sudo systemctl restart chrony`
+`chronyc tracking`
+
+Disable firewall either by:
+`sudo ufw disable`
+
+OR
+
+`sudo ufw allow 123/udp`
+
+4th - Setting connected system clock to Turtlebot
+
+SSH into your TurtleBot
+TurtleBot should have systemctl
+
+otherwise connect with another TurtleBot
+`sudo nano /etc/systemd/timesyncd.conf`
+
+At the bottom (Time should already be there):
+[Time]
+NTP=<LAPTOP_ROUTER_IP>
+FallbackNTP=
+
 ### Start simulation if needed
 
 For simulation runs, start Gazebo first:
