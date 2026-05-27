@@ -162,6 +162,72 @@ When Nav2 launches successfully, the lifecycle manager configures and activates 
 
 If the lifecycle manager fails, Nav2 may launch but the robot will not navigate because important nodes may remain inactive. This is why lifecycle manager logs are useful when troubleshooting Nav2 startup problems.
 
+# Lifecycle Manager Order
+
+Nav2 uses lifecycle nodes, so the main navigation nodes must be configured and activated before they can be used. The `lifecycle_manager_navigation` node manages this automatically for each robot namespace.
+
+For each robot, the navigation lifecycle manager activates the Nav2 nodes in this order:
+
+| Order | Node | Purpose |
+| ---: | --- | --- |
+| 1 | `controller_server` | Follows the path and generates velocity commands |
+| 2 | `smoother_server` | Smooths planned paths before execution |
+| 3 | `planner_server` | Calculates the global path to the goal |
+| 4 | `behavior_server` | Runs recovery behaviours such as spin, backup and wait |
+| 5 | `bt_navigator` | Runs the navigation behavior tree and exposes the `navigate_to_pose` action |
+| 6 | `waypoint_follower` | Supports waypoint-based navigation |
+| 7 | `velocity_smoother` | Smooths velocity commands before publishing to `/<robot>/cmd_vel` |
+
+In AMCL mode, there are also lifecycle managers for localization:
+- `lifecycle_manager_map_server` activates the shared `map_server`
+- `lifecycle_manager_localization` activates each robot's `amcl` node
+
+In SLAM mode, AMCL is skipped because `slam_toolbox` provides the live map and map-to-odom localization during mapping.
+
+# Subsystem Interaction
+
+## Interaction with Perception and Mapping
+
+The motion planning and control subsystem depends on the perception and mapping subsystem for the robot's map, pose estimate and sensor data.
+
+In SLAM mode:
+- `slam_toolbox` uses `/<robot>/scan`, odometry and TF to build a live map.
+- Each robot can publish its own SLAM map, such as `/<robot>/map`.
+- The map merging system combines robot maps into the shared `/map`.
+- Nav2 uses this map and the robot TF tree to plan and control movement while mapping is still running.
+
+In AMCL mode:
+- The saved map is loaded by `map_server` and published on `/map`.
+- Each robot's `amcl` node uses `/map`, `/<robot>/scan`, odometry and TF to estimate the robot's pose.
+- AMCL publishes the robot pose, such as `/<robot>/amcl_pose`, and provides the localization transform needed by Nav2.
+- Nav2 then uses the shared map for global planning and live laser scans for obstacle avoidance.
+
+The global costmap subscribes to `/map` and laser scan data, while the local costmap mainly uses `/<robot>/scan` and odometry to react to nearby obstacles.
+
+## Interaction with Execution and GUI
+
+The execution and interaction subsystem sends movement requests to Nav2 using each robot's namespaced `NavigateToPose` action server.
+
+Examples:
+- `/tb1/navigate_to_pose`
+- `/tb2/navigate_to_pose`
+
+The MTSP GUI and Task Server do not directly publish velocity commands. Instead, they send goal poses to Nav2. Nav2 then plans the path, avoids obstacles and publishes the final velocity command to:
+
+- `/<robot>/cmd_vel`
+
+The GUI also listens to mapping and localization topics so it can display robot state and send useful goals:
+- `/map`
+- `/tf`
+- `/tf_static`
+- `/<robot>/amcl_pose`
+- `/<robot>/navigate_to_pose`
+
+The GUI can also publish an initial pose to:
+- `/<robot>/initialpose`
+
+This is used in AMCL mode when the robot's estimated position needs to be corrected.
+
 ## Localization & Mapping Nodes (use mainly by Perception and Mapping)
 - amcl: Adaptive Monte Carlo Localization (AMCL mode)
 - slam_toolbox: Map building (SLAM mode) 
