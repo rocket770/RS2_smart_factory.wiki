@@ -109,6 +109,59 @@ Replace robot_name with tb1, tb2, etc per TurtleBot terminal (each TurtleBot Ter
 - velocity_smoother: velocity smoothing command
 - lifecycle_manager_navigation - Manages Nav2 node lifecycle
 
+# Costmaps
+
+Nav2 uses costmaps to represent where the robot can and cannot safely move. In this subsystem each robot has its own namespaced costmaps, for example `/tb1/global_costmap` and `/tb1/local_costmap`.
+
+## Global Costmap
+
+The global costmap is used by the `planner_server` to create a path from the robot's current position to the goal pose. It is based on the shared `/map` and runs in the `map` frame.
+
+In this system the global costmap uses:
+- `static_layer`: reads the saved or SLAM-generated map from `/map`
+- `obstacle_layer`: adds obstacles detected from the robot's laser scan
+- `inflation_layer`: adds a safety buffer around obstacles
+
+This allows the global planner to avoid walls, shelves, blocked areas and unknown/unsafe regions when calculating the route.
+
+## Local Costmap
+
+The local costmap is used by the `controller_server` and DWB local planner to follow the global path while reacting to nearby obstacles. It runs in the robot's odometry frame and uses a rolling window around the robot.
+
+In this system the local costmap is configured as a `4 m x 4 m` rolling window with `0.05 m` resolution. It uses:
+- `obstacle_layer`: marks and clears nearby obstacles from `/<robot>/scan`
+- `inflation_layer`: creates clearance around obstacles so the robot does not drive too close
+
+The local costmap is important for real-time obstacle avoidance, especially when another robot, object, or person is near the TurtleBot.
+
+## Costmap Topics
+
+Useful costmap topics per robot include:
+- `/<robot>/global_costmap/costmap`
+- `/<robot>/local_costmap/costmap`
+- `/<robot>/global_costmap/published_footprint`
+- `/<robot>/local_costmap/published_footprint`
+
+These can be viewed in RViz to check whether Nav2 is correctly detecting obstacles and applying obstacle clearance.
+
+# Lifecycle Manager
+
+Nav2 nodes are lifecycle nodes, meaning they do not immediately start fully active when launched. They move through lifecycle states such as unconfigured, inactive, active and finalized.
+
+The `lifecycle_manager_navigation` node manages these transitions automatically. In this subsystem it activates the main Nav2 navigation nodes for each robot namespace, including:
+
+- `controller_server`
+- `smoother_server`
+- `planner_server`
+- `behavior_server`
+- `bt_navigator`
+- `waypoint_follower`
+- `velocity_smoother`
+
+When Nav2 launches successfully, the lifecycle manager configures and activates these nodes so that the navigation action server, planners, controllers, costmaps and recovery behaviours become available.
+
+If the lifecycle manager fails, Nav2 may launch but the robot will not navigate because important nodes may remain inactive. This is why lifecycle manager logs are useful when troubleshooting Nav2 startup problems.
+
 ## Localization & Mapping Nodes (use mainly by Perception and Mapping)
 - amcl: Adaptive Monte Carlo Localization (AMCL mode)
 - slam_toolbox: Map building (SLAM mode) 
