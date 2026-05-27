@@ -176,10 +176,10 @@ colcon build --symlink-install
 source install/setup.bash
 ```
 
-The recommended branch for simulation is `main`. For real robots, `real-robot-test-nick` is optimized for physical TurtleBot3 runs:
+The recommended branch for simulation is `main`. For real robots, `real-robot-test` is optimized for physical TurtleBot3 runs:
 
 ```bash
-git checkout real-robot-test-nick
+git checkout real-robot-test
 ```
 
 Install the namespaced robot launch file and URDF assets on each real TurtleBot3:
@@ -378,6 +378,7 @@ For real-robot runs, skip this step and launch the physical robots instead.
 cd ~/smart_factory_ws
 source /opt/ros/humble/setup.bash
 source install/setup.bash
+export ROS_DOMAIN_ID=<number of your choosing>
 ros2 run smart_factory_ui mtsp_planner_gui
 ```
 
@@ -400,6 +401,7 @@ source /opt/ros/humble/setup.bash
 source ~/rs2_ws/install/setup.bash
 export TURTLEBOT3_MODEL=waffle
 export LDS_MODEL=LDS-01
+export ROS_DOMAIN_ID=<number of your choosing>
 ros2 launch multi_robot_bringup namespaced_robot.launch.py namespace:=tb1 x_pose:=0.0 y_pose:=0.0
 ```
 
@@ -411,6 +413,7 @@ source /opt/ros/humble/setup.bash
 source ~/rs2_ws/install/setup.bash
 export TURTLEBOT3_MODEL=waffle
 export LDS_MODEL=LDS-01
+export ROS_DOMAIN_ID=<number of your choosing>
 ros2 launch multi_robot_bringup namespaced_robot.launch.py namespace:=tb2 x_pose:=2.5 y_pose:=0.5
 ```
 
