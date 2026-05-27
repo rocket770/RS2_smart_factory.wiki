@@ -2,7 +2,7 @@
 ## Purpose
 The motion planning and control subsystem is responsible for safely moving each TurtleBot3 Waffle Pi from its current pose to a requested goal pose in both simulated and real-world environments. This subsystem uses the **ROS 2 Navigation2 (Nav2) stack**, to perform global path planning, local obstacle avoidance, velocity command generation and recovery behaviours.
 
-Each robot runs its own **namespaced Nav2 instance** (e.g. /tb1/navigate_to_pose, /tb1/cmd_vel, /tb1/global_costmap and /tb1/local_costmap). Higher level systems (MTSP GUI, Task Server, etc) send goals to this subsystem like the [[Interaction and Execution.md]]. It uses the shared map and localization provided by the [[Perception and Mapping.md]] Subsystem.
+Each robot runs its own **namespaced Nav2 instance** (e.g. /tb1/navigate_to_pose, /tb1/cmd_vel, /tb1/global_costmap and /tb1/local_costmap). Higher level systems (MTSP GUI, Task Server, etc) send goals to this subsystem like the [[Interaction and Execution]]. It uses the shared map and localization provided by the [[Perception and Mapping]] Subsystem.
 
 # Main Files 
 
